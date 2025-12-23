@@ -1,2 +1,4 @@
 # Ignore node_modules
 node_modules/
+
+# can add temporary files not used by our project in .gitignore

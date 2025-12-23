@@ -15,7 +15,6 @@ app.use('/person', personRoutes);
 app.use('/menu',menuRoutes);
 
 
-
 //get()
 app.get('/', (req, res) => {
     res.send("Hello World!! Ready to serve");
