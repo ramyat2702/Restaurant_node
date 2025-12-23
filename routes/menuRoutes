@@ -1,0 +1,109 @@
+const express = require('express')
+const router = express.Router();
+const menu = require('../models/menu')
+
+router.use((req, res, next) => {
+    console.log("MENU ROUTE HIT:", req.method, req.url);
+    next();
+});
+
+
+//post() to save menu details
+
+router.post('/', async (req, res) => {
+    try {
+        const data = req.body//bodyparser, after parsing the data givien by client is kept in 'req.body'
+
+        const newMenu = new menu(data) //create a new person document using maongoose model.
+
+        const response = await newMenu.save(); //save new person data in database
+        console.log("data saved");
+        res.status(200).json(response);
+    }
+    catch (err) {
+        console.log(err);
+        res.status(500).json({ error: "Internal server error" });
+    }
+})
+
+//get() to get menu details
+
+router.get('/', async (req, res) => {
+    try {
+        const data = await menu.find();
+        console.log("data fetched");
+        res.status(200).json(data)
+    }
+    catch (err) {
+        console.log(err);
+        res.status(500).json({ error: "Internal server error" });
+    }
+})
+
+
+
+//Parameterized get() call for menu data
+
+router.get('/:tasteType', async (req, res) => {
+    try {
+        const tasteType = req.params.tasteType; //extract taste from URL
+        if (tasteType == 'sweet' || tasteType == 'sour' || tasteType == 'spicy') {
+            const response = await menu.find({ taste: tasteType });
+            console.log("Response Fetched");
+            res.status(200).json(response);
+        }
+        else {
+            res.status(404).json({ error: "Invalid taste type" });
+        }
+    }
+    catch (err) {
+        console.log(err);
+        res.status(500).json({ error: "Internal server error" });
+    }
+})
+
+// To update person data using id 
+
+router.put('/:id', async (req, res) => {
+    try {
+        const personId = req.params.id;  //get person ID from URL
+        const updatedData = req.body;   // get the updated data sent by cient after parsing
+
+        const response = await menu.findByIdAndUpdate(personId, updatedData, {
+            new: true, //returns the updated document
+            runValidators: true   //all validators mentioned in person model like reqiured:true ....all must be satisfied
+        });
+        if (!response) {
+            return res.status(404).json({ error: "ID not found" })
+        }
+        console.log("Data updated");
+        res.status(200).json(response)
+    }
+    catch (err) {
+        console.log(err);
+        res.status(500).json({ error: "Internal server error" });
+    }
+})
+
+//To delete person data using id 
+router.delete('/:id', async (req, res, next) => {
+    try {
+        const personId = req.params.id; //get person id from URL
+        const response = await menu.findByIdAndDelete(personId);  //mongoose method do delete
+
+        if (!response) {
+            return res.status(404).json({ error: "ID not found" });
+        }
+
+        console.log("Person Deleted");
+        res.status(200).json({ message: "Item Deleted successfully" });
+
+        next(); // pass control to next middleware if any
+    } catch (err) {
+        console.log(err);
+        res.status(500).json({ error: "Internal server error" });
+        next(err); // pass the error to next error-handling middleware
+    }
+});
+
+module.exports = router;
